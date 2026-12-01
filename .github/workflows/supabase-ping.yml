@@ -6,7 +6,8 @@ name: supabase-ping
 
 on:
   schedule:
-    - cron: '0 8 * * 1' # chaque lundi, 08:00 UTC
+    # tous les 3 jours (GitHub retarde souvent de plusieurs heures : marge sous les 7 jours)
+    - cron: '0 8 */3 * *'
   workflow_dispatch:
 
 permissions: {}
@@ -20,7 +21,7 @@ jobs:
         env:
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
-          status=$(curl -sS --max-time 30 -o response.json -w '%{http_code}' -X POST \
+          status=$(curl -sS --max-time 30 --retry 3 --retry-delay 20 --retry-all-errors -o response.json -w '%{http_code}' -X POST \
             'https://mqgdqedbgdximjkczmsl.supabase.co/functions/v1/activate' \
             -H 'Content-Type: application/json' \
             -H "apikey: ${SUPABASE_ANON_KEY}" \
