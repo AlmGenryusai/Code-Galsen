@@ -4,7 +4,7 @@ Emballage de la PWA en Trusted Web Activity. Aucun code de l'app à changer.
 
 ## Prérequis (côté Alfred)
 - Compte Play Console (25 USD, une fois).
-- Domaine de prod Vercel connu (ex. `code-galsen.vercel.app`).
+- Domaine de prod : `permisgalsen.com`.
 - Node installé sur le Mac.
 - Compte perso récent : test fermé avec 12 testeurs pendant 14 jours avant la publication en production.
 
