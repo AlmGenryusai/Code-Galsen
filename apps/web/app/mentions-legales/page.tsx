@@ -8,7 +8,7 @@ export default function MentionsLegalesPage() {
       <H2>Éditeur</H2>
       <p>Permis Galsen, édité par Alfred Mane, Dakar, Sénégal. Contact : WhatsApp +221 77 744 04 00.</p>
       <H2>Hébergement</H2>
-      <p>Application hébergée par Vercel Inc. Service d&apos;activation des codes : Supabase.</p>
+      <p>Application hébergée par Cloudflare, Inc. (Cloudflare Pages). Service d&apos;activation des codes : Supabase.</p>
       <H2>Nature du service</H2>
       <p>Permis Galsen est une application de préparation à l&apos;examen théorique du permis B au Sénégal. Elle ne remplace pas l&apos;auto-école, obligatoire, et ne délivre aucun certificat ni aucune garantie de réussite à l&apos;examen.</p>
       <H2>Sources</H2>

@@ -40,7 +40,7 @@ Préparation à l'examen : ne remplace pas l'auto-école et ne délivre aucun ce
 | Licence | Signature ed25519, vérification hors ligne par clé publique embarquée |
 | Paiement | Wave (lien de paiement Business) |
 | Tests | Vitest + Playwright |
-| Hébergement | Vercel |
+| Hébergement | Cloudflare Pages (`permisgalsen.com`) |
 
 ---
 

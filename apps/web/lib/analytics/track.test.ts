@@ -33,8 +33,8 @@ describe('visite', () => {
 })
 
 it('lien de partage avec UTM', () => {
-  expect(shareUrl('https://code-galsen.vercel.app', 'score')).toBe(
-    'https://code-galsen.vercel.app/?utm_source=whatsapp&utm_medium=partage&utm_campaign=score',
+  expect(shareUrl('https://permisgalsen.com', 'score')).toBe(
+    'https://permisgalsen.com/?utm_source=whatsapp&utm_medium=partage&utm_campaign=score',
   )
 })
 
