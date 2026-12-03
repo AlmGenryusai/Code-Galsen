@@ -1,12 +1,13 @@
 import { describe, it, expect } from 'vitest'
-import { pickExamQuestions, scoreByTheme, targetScore, stepCorrection } from './exam'
+import { examFamily, pickExamQuestions, scoreByTheme, targetScore, stepCorrection } from './exam'
+import { EXAM_FAMILIES } from './exam-config'
 import type { QuestionV2 } from './types'
 
-function qs(theme: string, n: number): QuestionV2[] {
+function qs(theme: string, n: number, chapter = `${theme}-c01`): QuestionV2[] {
   return Array.from({ length: n }, (_, i) => ({
-    id: `${theme}-${i}`,
+    id: `${chapter}-${i}`,
     theme,
-    chapter: `${theme}-c01`,
+    chapter,
     parts: [{ text: '', options: [], correct: ['A'] }],
     explanation: '',
     legal_ref: null,
@@ -33,30 +34,56 @@ describe('pickExamQuestions', () => {
     expect(pickExamQuestions(qs('t01', 40), 40)).toHaveLength(40)
   })
 
-  it('répartition proportionnelle au volume', () => {
-    const pool = [...qs('t01', 150), ...qs('t02', 50)]
+  it('quotas fixes par famille sur 40', () => {
+    const pool = [
+      ...qs('t01', 90, 't01-c01'),
+      ...qs('t01', 30, 't01-c02'),
+      ...qs('t01', 20, 't01-c03'),
+      ...qs('t01', 20, 't01-c04'),
+      ...qs('t01', 20, 't01-c05'),
+      ...qs('t01', 15, 't01-c06'),
+      ...qs('t02', 30),
+      ...qs('t03', 30),
+      ...qs('t04', 30),
+      ...qs('t05', 40),
+      ...qs('t08', 30),
+    ]
     const out = pickExamQuestions(pool, 40)
     expect(out).toHaveLength(40)
-    expect(countBy(out, 't01')).toBe(30)
-    expect(countBy(out, 't02')).toBe(10)
+    expect(new Set(out.map((q) => q.id)).size).toBe(40)
+    const fam = (id: string) => out.filter((q) => examFamily(q.chapter) === id).length
+    expect(fam('priorites')).toBe(7)
+    expect(fam('signalisation')).toBe(8)
+    expect(fam('circulation')).toBe(6)
+    expect(fam('vitesse')).toBe(2)
+    expect(fam('usagers')).toBe(4)
+    expect(fam('conducteur-route')).toBe(7)
+    expect(fam('vehicule-secours')).toBe(6)
   })
 
-  it('somme exacte quand les parts sont fractionnaires, sans doublon', () => {
-    const pool = [...qs('t01', 7), ...qs('t02', 7), ...qs('t03', 7)]
-    const out = pickExamQuestions(pool, 10)
-    expect(out).toHaveLength(10)
-    expect(new Set(out.map((q) => q.id)).size).toBe(10)
-    for (const t of ['t01', 't02', 't03']) expect([3, 4]).toContain(countBy(out, t))
+  it('les quotas font 40', () => {
+    expect(EXAM_FAMILIES.reduce((n, f) => n + f.quota, 0)).toBe(40)
   })
 
-  it('un seul thème', () => {
-    expect(pickExamQuestions(qs('t01', 100), 40)).toHaveLength(40)
-  })
-
-  it('thème minuscule jamais sur-tiré', () => {
-    const out = pickExamQuestions([...qs('t01', 99), ...qs('t02', 1)], 40)
+  it('famille trop petite → complétée par le reste, sans doublon', () => {
+    const pool = [...qs('t01', 2, 't01-c02'), ...qs('t02', 60)]
+    const out = pickExamQuestions(pool, 40)
     expect(out).toHaveLength(40)
-    expect(countBy(out, 't02')).toBeLessThanOrEqual(1)
+    expect(new Set(out.map((q) => q.id)).size).toBe(40)
+    expect(countBy(out, 't01')).toBe(2)
+  })
+
+  it('count ≠ 40 → quotas ramenés à count', () => {
+    const pool = [...qs('t01', 50, 't01-c02'), ...qs('t01', 50, 't01-c01'), ...qs('t02', 50)]
+    const out = pickExamQuestions(pool, 20)
+    expect(out).toHaveLength(20)
+    expect(new Set(out.map((q) => q.id)).size).toBe(20)
+  })
+
+  it('chapitre hors familles : seulement en complément', () => {
+    expect(examFamily('t99-c01')).toBeNull()
+    expect(examFamily('t01-c02')).toBe('priorites')
+    expect(examFamily('t07-c02')).toBe('vehicule-secours')
   })
 })
 

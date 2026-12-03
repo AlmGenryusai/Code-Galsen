@@ -1,5 +1,5 @@
 // Tirage et score de l'examen blanc — fonctions pures
-import { EXAM_CONFIG } from './exam-config'
+import { EXAM_CONFIG, EXAM_FAMILIES } from './exam-config'
 import { TAXONOMY } from './taxonomy'
 import type { QuestionV2 } from './types'
 
@@ -12,9 +12,32 @@ function shuffle<T>(arr: T[], rng: () => number): T[] {
   return a
 }
 
+/** Famille d'une question selon son chapitre, ou null si aucune ne la couvre. */
+export function examFamily(chapter: string): string | null {
+  const f = EXAM_FAMILIES.find((f) => f.prefixes.some((p) => chapter === p || chapter.startsWith(`${p}-`)))
+  return f ? f.id : null
+}
+
+/** Quotas ramenés à `count` (plus fort reste) quand count ≠ somme des quotas. */
+function scaledQuotas(count: number): Map<string, number> {
+  const total = EXAM_FAMILIES.reduce((n, f) => n + f.quota, 0)
+  const shares = EXAM_FAMILIES.map((f) => {
+    const exact = (count * f.quota) / total
+    return { id: f.id, quota: Math.floor(exact), frac: exact - Math.floor(exact) }
+  })
+  let left = count - shares.reduce((n, s) => n + s.quota, 0)
+  for (const s of [...shares].sort((a, b) => b.frac - a.frac)) {
+    if (left <= 0) break
+    s.quota += 1
+    left -= 1
+  }
+  return new Map(shares.map((s) => [s.id, s.quota]))
+}
+
 /**
- * Tire `count` questions, réparties par thème proportionnellement au volume (doc 42 point 4).
- * Si le pool en contient moins, on prend tout. Ordre final mélangé.
+ * Tire `count` questions par quotas fixes de famille (EXAM_FAMILIES).
+ * Famille trop petite → le manque est comblé au hasard dans le reste du pool.
+ * Si le pool en contient moins que `count`, on prend tout. Ordre final mélangé.
  */
 export function pickExamQuestions(
   pool: QuestionV2[],
@@ -23,22 +46,22 @@ export function pickExamQuestions(
 ): QuestionV2[] {
   if (pool.length <= count) return shuffle(pool, rng)
 
-  const byTheme = new Map<string, QuestionV2[]>()
-  for (const q of pool) byTheme.set(q.theme, [...(byTheme.get(q.theme) ?? []), q])
-
-  // Plus fort reste : chaque thème a au moins floor(count × part), le reste va aux plus grandes décimales.
-  const shares = Array.from(byTheme, ([theme, qs]) => {
-    const exact = (count * qs.length) / pool.length
-    return { theme, quota: Math.floor(exact), frac: exact - Math.floor(exact) }
-  })
-  let left = count - shares.reduce((n, s) => n + s.quota, 0)
-  for (const s of [...shares].sort((a, b) => b.frac - a.frac)) {
-    if (left <= 0) break
-    s.quota += 1
-    left -= 1
+  const byFamily = new Map<string | null, QuestionV2[]>()
+  for (const q of pool) {
+    const f = examFamily(q.chapter)
+    byFamily.set(f, [...(byFamily.get(f) ?? []), q])
   }
 
-  const picked = shares.flatMap((s) => shuffle(byTheme.get(s.theme) ?? [], rng).slice(0, s.quota))
+  const quotas = scaledQuotas(count)
+  const picked: QuestionV2[] = []
+  const rest: QuestionV2[] = []
+  for (const [f, qs] of byFamily) {
+    const mixed = shuffle(qs, rng)
+    const n = f === null ? 0 : (quotas.get(f) ?? 0)
+    picked.push(...mixed.slice(0, n))
+    rest.push(...mixed.slice(n))
+  }
+  picked.push(...shuffle(rest, rng).slice(0, count - picked.length))
   return shuffle(picked, rng)
 }
 
